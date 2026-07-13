@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Tracker & Planner</title>
+    <style>
+        body { 
+            font-family: system-ui, -apple-system, sans-serif; 
+            background: #f4f4f9; 
+            margin: 0; 
+            padding: 20px; 
+            display: flex; 
+            justify-content: center; 
+        }
+        .container { 
+            display: flex; 
+            gap: 20px; 
+            max-width: 900px; 
+            width: 100%; 
+            flex-wrap: wrap; 
+        }
+        .panel { 
+            background: white; 
+            padding: 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            flex: 1; 
+            min-width: 300px; 
+        }
+        h2 { 
+            margin-top: 0; 
+            color: #333; 
+            border-bottom: 2px solid #eee; 
+            padding-bottom: 10px; 
+        }
+        .input-group { 
+            display: flex; 
+            gap: 10px; 
+            margin-bottom: 15px; 
+        }
+        input[type="text"], input[type="time"] { 
+            padding: 10px; 
+            border: 1px solid #ccc; 
+            border-radius: 6px; 
+            flex: 1; 
+        }
+        input[type="time"] {
+            flex: 0 0 110px;
+        }
+        button { 
+            padding: 10px 15px; 
+            background: #000; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: bold;
+        }
+        button:hover { 
+            background: #333; 
+        }
+        ul { 
+            list-style: none; 
+            padding: 0; 
+            margin: 0; 
+        }
+        li { 
+            background: #f9f9f9; 
+            margin-bottom: 10px; 
+            padding: 15px; 
+            border-radius: 6px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-left: 4px solid #007bff; 
+        }
+        .time-badge { 
+            font-weight: bold; 
+            color: #007bff; 
+            margin-right: 10px; 
+        }
+        .delete-btn { 
+            background: #dc3545; 
+            padding: 5px 10px; 
+            font-size: 0.8em; 
+            border-radius: 4px;
+        }
+        .delete-btn:hover { 
+            background: #c82333; 
+        }
+        /* To-Do specific styles */
+        .todo-item { 
+            border-left-color: #28a745; 
+            cursor: pointer; 
+            transition: opacity 0.2s;
+        }
+        .todo-item.done span { 
+            text-decoration: line-through; 
+            color: #888; 
+        }
+        .todo-item.done {
+            opacity: 0.6;
+            border-left-color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Time Tracker Panel -->
+        <div class="panel">
+            <h2>Today's Time Log</h2>
+            <form id="logForm" class="input-group">
+                <input type="time" id="logTime" required>
+                <input type="text" id="logText" placeholder="What did you do?" required autocomplete="off">
+                <button type="submit">Log</button>
+            </form>
+            <ul id="logList"></ul>
+        </div>
+
+        <!-- To-Do Panel -->
+        <div class="panel">
+            <h2>Tomorrow's Plan</h2>
+            <form id="todoForm" class="input-group">
+                <input type="text" id="todoText" placeholder="What needs to be done?" required autocomplete="off">
+                <button type="submit">Add</button>
+            </form>
+            <ul id="todoList"></ul>
+        </div>
+    </div>
+
+    <script>
+        // 1. Load saved data from the browser's storage
+        let logs = JSON.parse(localStorage.getItem('dailyLogs')) || [];
+        let todos = JSON.parse(localStorage.getItem('dailyTodos')) || [];
+
+        const logList = document.getElementById('logList');
+        const todoList = document.getElementById('todoList');
+
+        // 2. Render the Time Log
+        function renderLogs() {
+            // Sort logs chronologically by time
+            logs.sort((a, b) => a.time.localeCompare(b.time));
+            
+            logList.innerHTML = logs.map((log, index) => `
+                <li>
+                    <div><span class="time-badge">${log.time}</span> ${log.text}</div>
+                    <button class="delete-btn" onclick="deleteLog(${index})">X</button>
+                </li>
+            `).join('');
+            
+            // Save back to storage
+            localStorage.setItem('dailyLogs', JSON.stringify(logs));
+        }
+
+        // 3. Render the To-Do List
+        function renderTodos() {
+            todoList.innerHTML = todos.map((todo, index) => `
+                <li class="todo-item ${todo.done ? 'done' : ''}" onclick="toggleTodo(${index})">
+                    <span>${todo.text}</span>
+                    <button class="delete-btn" onclick="deleteTodo(event, ${index})">X</button>
+                </li>
+            `).join('');
+            
+            // Save back to storage
+            localStorage.setItem('dailyTodos', JSON.stringify(todos));
+        }
+
+        // 4. Handle adding a new time log
+        document.getElementById('logForm').addEventListener('submit', (e) => {
+            e.preventDefault(); // Prevent page reload
+            const time = document.getElementById('logTime').value;
+            const text = document.getElementById('logText').value;
+            
+            logs.push({ time, text });
+            document.getElementById('logText').value = ''; // Clear input
+            renderLogs();
+        });
+
+        // 5. Handle adding a new to-do
+        document.getElementById('todoForm').addEventListener('submit', (e) => {
+            e.preventDefault(); // Prevent page reload
+            const text = document.getElementById('todoText').value;
+            
+            todos.push({ text, done: false });
+            document.getElementById('todoText').value = ''; // Clear input
+            renderTodos();
+        });
+
+        // 6. Delete functions
+        window.deleteLog = (index) => {
+            logs.splice(index, 1);
+            renderLogs();
+        };
+
+        window.deleteTodo = (event, index) => {
+            event.stopPropagation(); // Stop the click from crossing off the item
+            todos.splice(index, 1);
+            renderTodos();
+        };
+
+        // 7. Click to cross off a to-do item
+        window.toggleTodo = (index) => {
+            todos[index].done = !todos[index].done;
+            renderTodos();
+        };
+
+        // 8. Startup: Set the current time in the input box automatically
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('logTime').value = `${hours}:${minutes}`;
+        
+        // Draw the lists on the screen
+        renderLogs();
+        renderTodos();
+    </script>
+</body>
+</html>
